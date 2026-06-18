@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Trip Expenses</title>
+<style>
+  :root {
+    --bg: #000;
+    --surface1: #0f0f0f;
+    --surface2: #181818;
+    --surface3: #222;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --blue: #3d8bff;
+    --blue-dim: #1a3a6e;
+    --orange: #ff7b3d;
+    --orange-dim: #6e3a1a;
+    --green: #30d97d;
+    --green-dim: #123a25;
+    --radius: 18px;
+    --radius-sm: 12px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { scroll-behavior:smooth; }
+  body {
+    font-family: -apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 480px;
+    margin: 0 auto;
+    padding-bottom: 40px;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 48px 20px 16px;
+    background: var(--surface1);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .header-label { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--text3); font-weight:600; margin-bottom:4px; }
+  .header-title { font-size:28px; font-weight:800; letter-spacing:-0.5px; }
+  .header-avatar {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--blue), var(--orange));
+    border-radius: 50%;
+    display: flex; align-items:center; justify-content:center;
+    font-size:18px;
+    flex-shrink:0;
+  }
+
+  /* SUMMARY STRIP */
+  .summary-strip {
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .sum-box {
+    background: var(--surface1);
+    border:1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 12px;
+    text-align:center;
+  }
+  .sum-label { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text3); font-weight:700; }
+  .sum-val { font-size:17px; font-weight:800; margin-top:4px; }
+  .sum-sub { font-size:11px; color:var(--text2); margin-top:2px; }
+
+  /* PILL TABS */
+  .pill-nav {
+    display:flex; gap:8px;
+    padding: 12px 16px;
+    overflow-x: auto;
+    scrollbar-width:none;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .pill-nav::-webkit-scrollbar { display:none; }
+  .pill {
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size:14px;
+    font-weight:700;
+    white-space:nowrap;
+    cursor:pointer;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    transition: all 0.2s;
+    flex-shrink:0;
+    touch-action: manipulation;
+  }
+  .pill.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+    box-shadow: 0 0 20px rgba(61,139,255,0.35);
+  }
+
+  /* SECTION */
+  .section { padding: 0 16px; margin-bottom:12px; }
+  .section-label {
+    font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--text3); font-weight:700; margin-bottom:10px; padding-left:2px;
+  }
+
+  /* ADD FORM */
+  .form-card {
+    background: var(--surface1);
+    border:1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom:12px;
+  }
+  .form-row { margin-bottom:14px; }
+  .form-lbl { font-size:12px; font-weight:700; color:var(--text2); margin-bottom:7px; letter-spacing:0.5px; }
+  select, input[type=number], input[type=date], input[type=text] {
+    width:100%; padding:14px 16px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size:15px;
+    -webkit-appearance:none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input:focus { outline:none; border-color:var(--blue); }
+  select option { background: #222; }
+  .amt-row { display:flex; gap:8px; }
+  .amt-row select { width:110px; flex-shrink:0; }
+
+  /* TYPE TOGGLE */
+  .type-toggle { display:flex; gap:8px; }
+  .type-btn {
+    flex:1; padding:13px;
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-sm);
+    font-size:13px; font-weight:700;
+    color:var(--text2);
+    background:var(--surface2);
+    cursor:pointer;
+    transition: all 0.2s;
+    text-align:center;
+  }
+  .type-btn.sel-company { border-color:var(--blue); background:var(--blue-dim); color:var(--blue); }
+  .type-btn.sel-personal { border-color:var(--orange); background:var(--orange-dim); color:var(--orange); }
+
+  /* ADD BUTTON */
+  .add-btn {
+    width:100%; padding:16px;
+    background: var(--blue);
+    color:#fff;
+    border:none; border-radius:var(--radius-sm);
+    font-size:16px; font-weight:800;
+    cursor:pointer;
+    box-shadow: 0 4px 24px rgba(61,139,255,0.3);
+    transition: all 0.15s;
+    letter-spacing:0.3px;
+  }
+  .add-btn:active { transform:scale(0.97); opacity:0.9; }
+
+  /* EXPENSE ITEMS */
+  .exp-list { display:flex; flex-direction:column; gap:8px; }
+  .exp-item {
+    background:var(--surface1);
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    padding:14px 16px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .exp-icon {
+    width:46px; height:46px; border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; flex-shrink:0;
+  }
+  .exp-body { flex:1; min-width:0; }
+  .exp-name { font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .exp-meta { font-size:12px; color:var(--text2); margin-top:3px; display:flex; align-items:center; gap:6px; }
+  .badge {
+    font-size:9px; font-weight:800; letter-spacing:0.8px;
+    padding:2px 7px; border-radius:100px;
+    text-transform:uppercase;
+  }
+  .badge-co { background:var(--blue-dim); color:var(--blue); }
+  .badge-pe { background:var(--orange-dim); color:var(--orange); }
+  .exp-right { text-align:right; flex-shrink:0; }
+  .exp-amt { font-size:16px; font-weight:800; }
+  .del-btn {
+    font-size:11px; color:var(--text3);
+    background:none; border:none;
+    margin-top:4px; cursor:pointer;
+    display:block;
+    transition:color 0.2s;
+  }
+  .del-btn:hover { color:#ef4444; }
+
+  /* EMPTY */
+  .empty {
+    text-align:center; padding:40px 20px;
+    color:var(--text3);
+  }
+  .empty-icon { font-size:44px; margin-bottom:10px; filter:grayscale(1); opacity:0.4; }
+  .empty-title { font-weight:700; font-size:15px; }
+  .empty-sub { font-size:13px; margin-top:4px; }
+
+  /* CHART CARD */
+  .chart-card {
+    background:var(--surface1);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+    margin-bottom:12px;
+  }
+  .chart-title { font-size:15px; font-weight:700; margin-bottom:16px; }
+
+  /* DONUT */
+  .donut-wrap { position:relative; width:160px; height:160px; margin:0 auto; }
+  .donut-ring {
+    width:160px; height:160px; border-radius:50%;
+    position:relative;
+  }
+  .donut-ring::after {
+    content:'';
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:104px; height:104px;
+    background:var(--surface1);
+    border-radius:50%;
+  }
+  .donut-center {
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center; z-index:2;
+  }
+  .donut-center-val { font-size:18px; font-weight:800; }
+  .donut-center-lbl { font-size:11px; color:var(--text2); margin-top:1px; }
+  .legend { display:flex; justify-content:center; gap:20px; margin-top:16px; }
+  .leg-item { display:flex; align-items:center; gap:7px; font-size:13px; }
+  .leg-dot { width:9px; height:9px; border-radius:50%; }
+
+  /* CATEGORY BARS */
+  .cat-row { margin-bottom:14px; }
+  .cat-top { display:flex; justify-content:space-between; margin-bottom:6px; }
+  .cat-name { font-size:13px; font-weight:600; display:flex; align-items:center; gap:7px; }
+  .cat-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .cat-amt { font-size:13px; font-weight:700; color:var(--text); }
+  .bar-track { height:5px; background:var(--surface3); border-radius:100px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:100px; transition:width 0.5s ease; }
+
+  /* DAILY */
+  .daily-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .day-lbl { font-size:12px; color:var(--text2); width:52px; flex-shrink:0; }
+  .day-track { flex:1; height:22px; background:var(--surface2); border-radius:6px; overflow:hidden; }
+  .day-fill { height:100%; background:linear-gradient(90deg,var(--blue),#6ab8ff); border-radius:6px; transition:width 0.5s ease; }
+  .day-val { font-size:12px; font-weight:700; width:52px; text-align:right; flex-shrink:0; }
+
+  /* STATS TABLE */
+  .stat-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:13px 0; border-bottom:1px solid var(--border);
+  }
+  .stat-row:last-child { border-bottom:none; }
+  .stat-row-lbl { font-size:14px; color:var(--text2); }
+  .stat-row-val { font-size:14px; font-weight:700; }
+
+  /* BOTTOM ACTIONS */
+  .bottom-bar {
+    display:flex; gap:10px;
+    padding:16px;
+    position:sticky;
+    bottom:0;
+    background:rgba(0,0,0,0.9);
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    border-top:1px solid var(--border);
+    margin-bottom: -40px;
+  }
+  .btn-export {
+    flex:1; padding:15px;
+    background:var(--green-dim);
+    color:var(--green);
+    border:1.5px solid #1e6644;
+    border-radius:var(--radius-sm);
+    font-size:14px; font-weight:800;
+    cursor:pointer;
+    transition:all 0.2s;
+  }
+  .btn-export:active { transform:scale(0.97); }
+  .btn-reset {
+    flex:1; padding:15px;
+    background:var(--surface2);
+    color:#ef4444;
+    border:1.5px solid #3a1212;
+    border-radius:var(--radius-sm);
+    font-size:14px; font-weight:800;
+    cursor:pointer;
+    transition:all 0.2s;
+  }
+  .btn-reset:active { transform:scale(0.97); }
+
+  /* TOAST */
+  .toast {
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:#222; color:var(--text); padding:12px 22px;
+    border-radius:100px; font-size:14px; font-weight:600;
+    border:1px solid var(--border);
+    opacity:0; transition:all 0.3s;
+    z-index:999; white-space:nowrap;
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+    pointer-events:none;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* SCROLL SECTIONS */
+  .page { display:none !important; }
+  .page.active { display:block !important; }
+
+  /* Amount display color */
+  .blue { color:var(--blue); }
+  .orange { color:var(--orange); }
+  .green { color:var(--green); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-label">Business Trip</div>
+      <div class="header-title">Expenses ✈️</div>
+    </div>
+    <div class="header-avatar">🗺️</div>
+  </div>
+</div>
+
+<div class="summary-strip">
+  <div class="sum-box">
+    <div class="sum-label">Total</div>
+    <div class="sum-val" id="statTotal">¥0</div>
+    <div class="sum-sub" id="statCount">0 items</div>
+  </div>
+  <div class="sum-box">
+    <div class="sum-label">Company</div>
+    <div class="sum-val blue" id="statCo">¥0</div>
+    <div class="sum-sub" id="statCoPct">0%</div>
+  </div>
+  <div class="sum-box">
+    <div class="sum-label">Personal</div>
+    <div class="sum-val orange" id="statPe">¥0</div>
+    <div class="sum-sub" id="statPePct">0%</div>
+  </div>
+</div>
+
+<div class="pill-nav">
+  <button class="pill active" onclick="showPage('list')">📋 Expenses</button>
+  <button class="pill" onclick="showPage('add')">➕ Add New</button>
+  <button class="pill" onclick="showPage('charts')">📊 Charts</button>
+  <button class="pill" onclick="showPage('stats')">📈 Stats</button>
+</div>
+
+<!-- LIST PAGE -->
+<div id="page-list" class="page active">
+  <div class="section">
+    <div class="section-label">Filter</div>
+    <div class="type-toggle" style="margin-bottom:14px;">
+      <button class="type-btn sel-company" id="fAll" onclick="setFilter('all')">All</button>
+      <button class="type-btn" id="fCo" onclick="setFilter('company')">🏢 Company</button>
+      <button class="type-btn" id="fPe" onclick="setFilter('personal')">👤 Personal</button>
+    </div>
+    <div id="expList"></div>
+  </div>
+</div>
+
+<!-- ADD PAGE -->
+<div id="page-add" class="page">
+  <div class="section">
+    <div class="form-card">
+      <div class="form-row">
+        <div class="form-lbl">CATEGORY</div>
+        <select id="fCat">
+          <option value="flight">✈️ Flight</option>
+          <option value="taxi">🚕 Taxi</option>
+          <option value="train">🚂 Train</option>
+          <option value="metro">🚇 Metro</option>
+          <option value="bus">🚌 Bus</option>
+          <option value="food">🍽️ Food</option>
+          <option value="accommodation">🏨 Hotel</option>
+          <option value="bakery">🥐 Bakery</option>
+          <option value="shopping">🛍️ Shopping</option>
+          <option value="online_shopping">🛒 Online Shopping</option>
+          <option value="games">🎮 Games</option>
+          <option value="entertainment">🎭 Entertainment</option>
+          <option value="lottery">🎰 Lottery</option>
+          <option value="money_transfer">💸 Money Transfer</option>
+          <option value="other">📦 Other</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-lbl">PAID BY</div>
+        <div class="type-toggle">
+          <button class="type-btn sel-company" id="tbCo" onclick="selType('company')">🏢 Company</button>
+          <button class="type-btn" id="tbPe" onclick="selType('personal')">👤 Personal</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-lbl">AMOUNT</div>
+        <div class="amt-row">
+          <select id="fCur">
+            <option value="CNY">¥ Yuan</option>
+            <option value="LKR">₨ LKR</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
+          <input type="number" id="fAmt" step="0.01" min="0.01" placeholder="0.00">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-lbl">DATE</div>
+        <input type="date" id="fDate">
+      </div>
+      <div class="form-row">
+        <div class="form-lbl">DESCRIPTION (OPTIONAL)</div>
+        <input type="text" id="fDesc" placeholder="e.g. Dinner with client">
+      </div>
+      <button class="add-btn" onclick="addExpense()">+ Add Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS PAGE -->
+<div id="page-charts" class="page">
+  <div class="section">
+    <div class="chart-card">
+      <div class="chart-title">Company vs Personal</div>
+      <div class="donut-wrap">
+        <div class="donut-ring" id="donut"></div>
+        <div class="donut-center">
+          <div class="donut-center-val" id="donutVal">¥0</div>
+          <div class="donut-center-lbl">total</div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--blue)"></div><span>Company</span></div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--orange)"></div><span>Personal</span></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">By Category</div>
+      <div id="catChart"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Daily Spending</div>
+      <div id="dailyChart"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS PAGE -->
+<div id="page-stats" class="page">
+  <div class="section">
+    <div class="chart-card">
+      <div class="chart-title">Trip Stats</div>
+      <div class="stat-row"><span class="stat-row-lbl">Avg per day</span><span class="stat-row-val" id="sAvg">¥0.00</span></div>
+      <div class="stat-row"><span class="stat-row-lbl">Most expensive</span><span class="stat-row-val" id="sMost">¥0.00</span></div>
+      <div class="stat-row"><span class="stat-row-lbl">Trip duration</span><span class="stat-row-val" id="sDur">0 days</span></div>
+      <div class="stat-row"><span class="stat-row-lbl">Total expenses</span><span class="stat-row-val" id="sCount">0</span></div>
+      <div class="stat-row"><span class="stat-row-lbl">Top category</span><span class="stat-row-val" id="sTopCat">-</span></div>
+      <div class="stat-row"><span class="stat-row-lbl">Company ratio</span><span class="stat-row-val blue" id="sCoRatio">0%</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <button class="btn-export" onclick="exportCSV()">📥 Export CSV</button>
+  <button class="btn-reset" onclick="resetAll()">🗑 Reset All</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = {
+  flight:          { icon:'✈️',  color:'#6366f1', label:'Flight' },
+  taxi:            { icon:'🚕',  color:'#f59e0b', label:'Taxi' },
+  train:           { icon:'🚂',  color:'#10b981', label:'Train' },
+  metro:           { icon:'🚇',  color:'#3b82f6', label:'Metro' },
+  bus:             { icon:'🚌',  color:'#8b5cf6', label:'Bus' },
+  food:            { icon:'🍽️', color:'#ef4444', label:'Food' },
+  accommodation:   { icon:'🏨',  color:'#ec4899', label:'Hotel' },
+  bakery:          { icon:'🥐',  color:'#d97706', label:'Bakery' },
+  shopping:        { icon:'🛍️', color:'#f97316', label:'Shopping' },
+  online_shopping: { icon:'🛒',  color:'#059669', label:'Online' },
+  games:           { icon:'🎮',  color:'#7c3aed', label:'Games' },
+  entertainment:   { icon:'🎭',  color:'#14b8a6', label:'Entertainment' },
+  lottery:         { icon:'🎰',  color:'#dc2626', label:'Lottery' },
+  money_transfer:  { icon:'💸',  color:'#0891b2', label:'Transfer' },
+  other:           { icon:'📦',  color:'#6b7280', label:'Other' }
+};
+const SYMS = { CNY:'¥', LKR:'₨', USD:'$', EUR:'€' };
+
+let expenses = JSON.parse(localStorage.getItem('tripXiaomi') || '[]');
+let filter = 'all';
+let paidBy = 'company';
+let activePage = 'list';
+
+document.getElementById('fDate').valueAsDate = new Date();
+
+function showPage(p) {
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(el => { el.classList.remove('active'); el.style.display='none'; });
+  // Show selected page
+  const pg = document.getElementById('page-' + p);
+  if (pg) { pg.classList.add('active'); pg.style.display='block'; }
+  // Update pills
+  document.querySelectorAll('.pill').forEach(el => el.classList.remove('active'));
+  const pills = document.querySelectorAll('.pill');
+  const idx = ['list','add','charts','stats'].indexOf(p);
+  if (idx >= 0) pills[idx].classList.add('active');
+  activePage = p;
+  if (p === 'charts') renderCharts();
+  window.scrollTo(0,0);
+}
+
+function selType(t) {
+  paidBy = t;
+  document.getElementById('tbCo').className = 'type-btn' + (t==='company' ? ' sel-company' : '');
+  document.getElementById('tbPe').className = 'type-btn' + (t==='personal' ? ' sel-personal' : '');
+}
+
+function setFilter(t) {
+  filter = t;
+  ['fAll','fCo','fPe'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'type-btn';
+    if (['all','company','personal'][i] === t) {
+      el.className = 'type-btn ' + (t==='company' ? 'sel-company' : t==='personal' ? 'sel-personal' : 'sel-company');
+    }
+  });
+  renderList();
+}
+
+function addExpense() {
+  const amt = parseFloat(document.getElementById('fAmt').value);
+  if (!amt || amt <= 0) { toast('Enter a valid amount'); return; }
+  const cat = document.getElementById('fCat').value;
+  const e = {
+    id: Date.now(),
+    category: cat,
+    paidBy,
+    amount: amt,
+    currency: document.getElementById('fCur').value,
+    date: document.getElementById('fDate').value,
+    description: document.getElementById('fDesc').value || CATS[cat].label
+  };
+  expenses.push(e);
+  save();
+  document.getElementById('fAmt').value = '';
+  document.getElementById('fDesc').value = '';
+  document.getElementById('fDate').valueAsDate = new Date();
+  updateStats();
+  toast('✓ Expense
